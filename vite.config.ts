@@ -18,9 +18,9 @@ export default defineConfig({
           if (id.includes('node_modules/framer-motion')) return 'vendor-motion'
           if (id.includes('node_modules/zustand')) return 'vendor-store'
         },
-        chunkFileNames: 'assets/[hash].js',
-        entryFileNames: 'assets/[hash].js',
-        assetFileNames: 'assets/[hash].[ext]',
+        chunkFileNames: 'assets/c-[hash].js',
+        entryFileNames: 'assets/c-[hash].js',
+        assetFileNames: 'assets/c-[hash].[ext]',
       },
     },
     chunkSizeWarningLimit: 600,
