@@ -595,10 +595,14 @@ export default function Paywall() {
           <span style={{ fontFamily: f, fontWeight: 700, fontSize: 11, color: 'rgba(255,255,255,.32)' }}>Назад</span>
         </M.button>
         <M.button whileTap={{ scale: .96 }} onClick={() => { haptic('light'); go('home') }}
-          style={{ flex: 2, padding: '13px', borderRadius: 14, cursor: 'pointer', border: 'none',
-            background: 'rgba(109,40,217,.12)',
+          style={{ flex: 2, padding: '13px', borderRadius: 14, cursor: 'pointer',
+            background: 'rgba(109,40,217,.28)', border: '1px solid rgba(167,139,250,.45)',
             display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <span style={{ fontFamily: f, fontWeight: 700, fontSize: 11, color: 'rgba(167,139,250,.65)' }}>Главное меню</span>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" style={{ marginRight: 7, flexShrink: 0 }}>
+            <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" stroke="#C4B5FD" strokeWidth="1.6" strokeLinejoin="round" />
+            <circle cx="12" cy="12" r="3.2" stroke="#EDE9FE" strokeWidth="1.6" /><circle cx="13.2" cy="10.8" r="1" fill="#EDE9FE" />
+          </svg>
+          <span style={{ fontFamily: f, fontWeight: 700, fontSize: 13, color: '#EDE9FE' }}>Посмотреть, что внутри</span>
         </M.button>
       </div>
 

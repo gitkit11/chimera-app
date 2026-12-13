@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { motion } from 'framer-motion'
-import { useFunnel } from '../store/funnel'
+import { useFunnel, SHORT_ONBOARDING } from '../store/funnel'
 import { haptic } from '../haptic'
 import iconDark from '../assets/icon_dark2.webp'
 
@@ -219,7 +219,7 @@ export default function Cover() {
         <M.button
           whileTap={{ scale: .96 }}
           transition={{ type: 'spring', stiffness: 380, damping: 15 }}
-          onClick={() => { haptic('heavy'); go('stake-select') }}
+          onClick={() => { haptic('heavy'); go(SHORT_ONBOARDING ? 'signal-cards' : 'stake-select') }}
           style={{
             position: 'relative', width: '100%', padding: '2px', borderRadius: 16,
             overflow: 'hidden', background: 'none', border: 'none', cursor: 'pointer', display: 'block'

@@ -230,6 +230,47 @@ function LineMoveWidget({ lm }: { lm: { open: string, curr: string, delta: strin
   )
 }
 
+// ── 13.12: собственные иконки (вместо эмодзи) ───────────────────────────
+function IcoWin({ s = 14 }: { s?: number }) {
+  return (
+    <svg width={s} height={s} viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
+      <circle cx="8" cy="8" r="7" fill="rgba(52,211,153,.16)" stroke="#34D399" strokeWidth="1.3" />
+      <path d="M4.8 8.3l2.1 2.1 4.3-4.6" stroke="#34D399" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+function IcoLose({ s = 14 }: { s?: number }) {
+  return (
+    <svg width={s} height={s} viewBox="0 0 16 16" fill="none" style={{ flexShrink: 0 }}>
+      <circle cx="8" cy="8" r="7" fill="rgba(248,113,113,.14)" stroke="#F87171" strokeWidth="1.3" />
+      <path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="#F87171" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  )
+}
+function IcoTap() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" style={{ flexShrink: 0, marginRight: 8, verticalAlign: '-3px' }}>
+      <circle cx="10" cy="7" r="4.2" stroke="#C4B5FD" strokeWidth="1.4" opacity=".55" />
+      <path d="M10 7v8.2l-1.6-1.5a1.5 1.5 0 0 0-2.2 2l3.4 4.2c.8 1 2 1.6 3.3 1.6h2.6a3.5 3.5 0 0 0 3.5-3.5v-4.3a1.5 1.5 0 0 0-3 0v-1a1.5 1.5 0 0 0-3 0V12a1.5 1.5 0 0 0-3 0"
+        stroke="#F5F3FF" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+function IcoSaved() {
+  return (
+    <svg width="34" height="34" viewBox="0 0 34 34" fill="none" style={{ flexShrink: 0 }}>
+      <defs>
+        <linearGradient id="sv-g" x1="0" y1="0" x2="34" y2="34">
+          <stop offset="0" stopColor="#A78BFA" /><stop offset="1" stopColor="#34D399" />
+        </linearGradient>
+      </defs>
+      <circle cx="17" cy="17" r="15.5" fill="rgba(124,58,237,.18)" stroke="url(#sv-g)" strokeWidth="1.6" />
+      <path d="M10.5 17.5l4.2 4.2 8.8-9.2" stroke="#ECFDF5" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+        style={{ strokeDasharray: 24, strokeDashoffset: 24, animation: 'sv-draw .5s .15s ease-out forwards' }} />
+    </svg>
+  )
+}
+
 // ── Main component ────────────────────────────────────────────────────
 export default function SignalCards() {
   const go                 = useFunnel(s => s.go)
@@ -248,7 +289,16 @@ export default function SignalCards() {
     // выбранного матча (по id), а не от банкера — иначе на теннис лез разбор
     // футбольного матча («цирк»).
     api.botSignals().then(list => { setSigList(list) }).catch(() => {})
+    // 13.12: вместо отдельного экрана «прошлые матчи» — одна строка доверия
+    api.funnelHistory().then(res => {
+      const cs = res?.cards ?? []
+      const n = cs.length, w = cs.filter(x => x.win).length
+      if (n > 0 && w * 2 >= n) setProof(cs.map(x => ({ home: x.home, away: x.away, win: !!x.win, rec: x.rec, odds: x.odds })))
+    }).catch(() => {})
   }, [])
+  const [proof, setProof] = useState<{ home: string; away: string; win: boolean; rec: string; odds: number }[] | null>(null)
+  const [saved, setSaved] = useState(false)
+  const [nudge, setNudge] = useState(0)
 
   // Бесплатная ставка УЖЕ взята (одна навсегда): при возврате на экран сразу
   // помечаем ячейку выбранной — выбрать другую нельзя, сигнал не «теряется».
@@ -290,6 +340,8 @@ export default function SignalCards() {
     // Сервер запоминает выбор по ТОЧНОМУ id кандидата (надёжно, без матча по
     // именам) → бот пришлёт пуш с исходом бесплатной ставки
     api.funnelPick(realSig.sport, realSig.team1, realSig.team2, realSig.id).catch(() => {})
+    setSaved(true)
+    setTimeout(() => setSaved(false), 4500)
     setTimeout(() => setShowExpHint(true), 1400)
   }
   const close = () => { setExpanded(false); setFlipped(false); setShowExpHint(false) }
@@ -371,9 +423,30 @@ export default function SignalCards() {
   }
 
   // ── DETAIL SCREEN ──────────────────────────────────────────────────────
+  // 13.12: плашка «ставка записана» — показывается и на списке, и на открытой карточке
+  const savedToast = saved ? (
+        <M.div initial={{ opacity: 0, y: 16, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 320, damping: 24 }}
+          style={{ position: 'fixed', bottom: 'max(100px, calc(env(safe-area-inset-bottom, 0px) + 90px))', left: 18, right: 18, zIndex: 10000,
+            padding: '1.5px', borderRadius: 18,
+            background: 'linear-gradient(120deg,rgba(167,139,250,.9),rgba(52,211,153,.75))',
+            boxShadow: '0 18px 40px -14px rgba(0,0,0,.9), 0 0 28px -6px rgba(124,58,237,.55)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '13px 16px', borderRadius: 16.5,
+            background: 'linear-gradient(135deg,rgba(18,8,40,.97),rgba(10,24,30,.97))', backdropFilter: 'blur(12px)' }}>
+            <IcoSaved />
+            <div style={{ minWidth: 0 }}>
+              <div style={{ fontFamily: f, fontWeight: 800, fontSize: 15, color: '#F5F3FF', letterSpacing: '.01em' }}>Ставка записана</div>
+              <div style={{ fontFamily: mono, fontSize: 10.5, color: 'rgba(196,181,253,.75)', marginTop: 3, letterSpacing: '.02em' }}>Результат придёт в чат с ботом</div>
+            </div>
+          </div>
+          <style>{`@keyframes sv-draw { to { stroke-dashoffset: 0 } }`}</style>
+        </M.div>
+  ) : null
+
   if (expanded && c) {
     return (
       <div style={{ height: '100%', position: 'relative', background: '#04020D', overflow: 'hidden' }}>
+        {savedToast}
         {/* Background — always visible */}
         <img src={c.bg} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: 'center top', filter: `brightness(${flipped ? .3 : .6}) saturate(.65)`, transition: 'filter .4s ease' }} />
         {!flipped && <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(4,2,13,.35) 0%,rgba(4,2,13,.02) 22%,rgba(4,2,13,.02) 44%,rgba(4,2,13,.65) 65%,rgba(4,2,13,.97) 86%)' }} />}
@@ -687,6 +760,32 @@ export default function SignalCards() {
         </div>
       </div>
 
+      {chosen === null && proof && (
+        <div style={{ flexShrink: 0, margin: '-4px 0 12px', position: 'relative', overflow: 'hidden',
+          borderTop: '1px solid rgba(167,139,250,.14)', borderBottom: '1px solid rgba(167,139,250,.14)',
+          background: 'rgba(124,58,237,.05)', padding: '8px 0' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, zIndex: 2, display: 'flex', alignItems: 'center',
+            padding: '0 34px 0 20px', background: 'linear-gradient(90deg,#04020D 0%,#04020D 62%,rgba(4,2,13,0) 100%)' }}>
+            <span style={{ padding: '3px 8px', borderRadius: 6, background: 'rgba(124,58,237,.22)', border: '1px solid rgba(167,139,250,.4)',
+              fontFamily: mono, fontSize: 8.5, fontWeight: 700, letterSpacing: '.16em', color: '#C4B5FD' }}>ВЧЕРА</span>
+          </div>
+          <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: 28, zIndex: 2, background: 'linear-gradient(270deg,#04020D,transparent)' }} />
+          <div style={{ display: 'flex', width: 'max-content', animation: `sc-ticker ${Math.max(14, proof.length * 5)}s linear infinite` }}>
+            {[...proof, ...proof].map((p, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '0 16px', whiteSpace: 'nowrap',
+                fontFamily: f, fontSize: 12, color: 'rgba(245,243,255,.82)' }}>
+                {p.win ? <IcoWin /> : <IcoLose />}
+                <span>{p.home} — {p.away}</span>
+                <span style={{ fontFamily: mono, fontSize: 10.5, color: p.win ? '#34D399' : '#F87171' }}>
+                  {p.rec}{p.odds ? ` · ${Number(p.odds).toFixed(2)}` : ''} · {p.win ? 'зашло' : 'не зашло'}
+                </span>
+              </div>
+            ))}
+          </div>
+          <style>{`@keyframes sc-ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
+        </div>
+      )}
+      {savedToast}
       {/* Card list */}
       <div style={{ flex: 1, overflowY: 'auto', padding: '0 20px 12px', scrollbarWidth: 'none' as const }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -785,12 +884,19 @@ export default function SignalCards() {
 
       {/* CTA */}
       <div style={{ flexShrink: 0, padding: '10px 20px', paddingBottom: 'max(28px, calc(env(safe-area-inset-bottom, 0px) + 16px))', background: 'linear-gradient(180deg,transparent,rgba(4,2,13,.98) 28%)' }}>
-        <M.button whileTap={{ scale: .96 }} onClick={() => { haptic('heavy'); go('paywall') }}
+        <M.button whileTap={{ scale: .96 }} animate={nudge ? { x: [0, -6, 6, -4, 4, 0] } : {}} key={nudge}
+          onClick={() => {
+            // 13.12: до выбора кнопка НЕ уводит на тариф (люди жали её мимо бесплатной)
+            if (chosen === null) { haptic('light'); setNudge(n => n + 1); return }
+            haptic('heavy'); go('paywall')
+          }}
           style={{ position: 'relative', width: '100%', padding: '2px', borderRadius: 16, overflow: 'hidden', background: 'none', border: 'none', cursor: 'pointer', display: 'block' }}>
           <span aria-hidden style={{ position: 'absolute', top: '50%', left: '50%', width: '220%', height: '220%', transform: 'translate(-50%,-50%)', animation: 'sc-spin 2.8s linear infinite', background: 'conic-gradient(from 0deg,#04020D 0deg,#04020D 95deg,#5B21B6 140deg,#A78BFA 178deg,#DDD6FE 195deg,#A78BFA 212deg,#5B21B6 255deg,#04020D 300deg,#04020D 360deg)', pointerEvents: 'none' }} />
           <span style={{ position: 'relative', display: 'flex', alignItems: 'stretch', borderRadius: 14, overflow: 'hidden', zIndex: 1, background: 'linear-gradient(115deg,#160528 0%,#2D1065 40%,#3B1578 70%,#1a0533 100%)' }}>
             <span aria-hidden style={{ position: 'absolute', inset: 0, pointerEvents: 'none', background: 'linear-gradient(105deg,transparent 25%,rgba(255,255,255,.11) 45%,rgba(255,255,255,.22) 50%,rgba(255,255,255,.11) 55%,transparent 75%)', animation: 'sc-shim 3.4s ease-in-out infinite' }} />
-            <span style={{ flex: 1, padding: '19px 22px', position: 'relative', zIndex: 1, fontFamily: f, fontWeight: 700, fontSize: 16, letterSpacing: '.025em', color: '#F5F3FF' }}>Открыть все сигналы</span>
+            <span style={{ flex: 1, padding: '19px 22px', position: 'relative', zIndex: 1, fontFamily: f, fontWeight: 700, fontSize: 16, letterSpacing: '.025em', color: '#F5F3FF' }}>{chosen === null
+              ? <span style={{ display: 'inline-flex', alignItems: 'center', whiteSpace: 'nowrap' }}><IcoTap />Выбери бесплатную карточку</span>
+              : 'Получить доступ ко всем'}</span>
             <span style={{ width: 56, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19, fontWeight: 700, color: 'rgba(245,243,255,.9)', background: 'rgba(0,0,0,.22)', borderLeft: '1px solid rgba(167,139,250,.22)', position: 'relative', zIndex: 1 }}>→</span>
           </span>
         </M.button>

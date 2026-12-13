@@ -48,6 +48,11 @@ interface FunnelState {
 
 const DEV_PRO_KEY = 'chimera_dev_pro'
 
+// 13.12.2026: короткий онбординг — обложка → сразу бесплатная ставка.
+// Экраны «выбор суммы» (stake-select) и «прошлые матчи» (card-reveal) НЕ удалены,
+// просто пропускаются. Вернуть старый путь: поставить false.
+export const SHORT_ONBOARDING = true
+
 // Персист «открытых» карточек в списке между запусками: юзер открыл карту →
 // закрыл приложение → снова открыл → карта всё ещё помечена «открыто»
 // (кнопка «Смотреть», а не «Открыть»), заново открывать не нужно.
@@ -63,7 +68,7 @@ function writeIds(key: string, ids: string[]) {
 export const useFunnel = create<FunnelState>((set, get) => ({
   screen: 'splash',
   stake: 100,
-  favorites: [],
+  favorites: readIds('chimera_favs'),
   isPro: localStorage.getItem(DEV_PRO_KEY) === '1',
   proDaysLeft: 7,
   proPlan: 'full',
@@ -82,8 +87,8 @@ export const useFunnel = create<FunnelState>((set, get) => ({
     return { screen }
   }),
   setStake: (stake) => set({ stake }),
-  addFavorite: (id) => set(s => ({ favorites: s.favorites.includes(id) ? s.favorites : [...s.favorites, id] })),
-  removeFavorite: (id) => set(s => ({ favorites: s.favorites.filter(f => f !== id) })),
+  addFavorite: (id) => set(s => { const r = s.favorites.includes(id) ? s.favorites : [...s.favorites, id]; writeIds('chimera_favs', r); return { favorites: r } }),
+  removeFavorite: (id) => set(s => { const r = s.favorites.filter(f => f !== id); writeIds('chimera_favs', r); return { favorites: r } }),
   isFavorite: (id) => get().favorites.includes(id),
   setPro: (isPro) => { localStorage.setItem(DEV_PRO_KEY, isPro ? '1' : '0'); set({ isPro }) },
   setProDaysLeft: (proDaysLeft) => set({ proDaysLeft }),

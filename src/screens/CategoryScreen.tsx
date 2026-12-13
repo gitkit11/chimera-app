@@ -57,7 +57,9 @@ const LS_FAVS  = 'chimera_favs_cache'
 function readJSON<T>(key: string): T | null {
   try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null } catch { return null }
 }
-let _cardsCache: Record<string, Card[]> | null = readJSON<Record<string, Card[]>>(LS_CARDS)
+let _cardsCache: Record<string, Card[]> | null = (() => {
+  try { const t = +(localStorage.getItem(LS_CARDS + '_ts') || 0); return Date.now() - t < 36e5 ? readJSON<Record<string, Card[]>>(LS_CARDS) : null } catch { return null }
+})()
 let _favsCache: Card[] | null = readJSON<Card[]>(LS_FAVS)
 
 // Персист последней категории (списка карт) между запусками — App.tsx вернёт
@@ -288,7 +290,7 @@ function mapFavorite(fv: ApiFavorite, i: number): Card {
       homeLogo: null, awayLogo: null,
       legs: fv.legs.map(l => ({
         sport: l.sport, match: `${l.team1} vs ${l.team2}`,
-        pick: l.prediction, odds: String(l.odds), conf: 70, color: l.color,
+        pick: l.prediction, odds: String(l.odds), conf: (l as any).conf ?? 70, color: l.color,
         when: legWhen(l.matchTime),
       })),
       hitPct: 0, maxBet: '3%', correlation: 'средняя',
@@ -349,7 +351,8 @@ function mapExpress(e: ApiExpress): Card {
       : '—',
     score: conf,
     rarity: RARITY_MAP[e.rarity] ?? 'rare',
-    time: earliest ? legWhen(earliest) : '—', date: '—',
+    time: earliest ? new Date(earliest).toLocaleTimeString('ru', { hour: '2-digit', minute: '2-digit' }) : '—',
+    date: earliest ? new Date(earliest).toLocaleDateString('ru', { day: 'numeric', month: 'short' }) : '—',
     bg: bgByLegs[e.legs.length] ?? speed280Bg,
     homeLogo: null, awayLogo: null,
     legs: e.legs.map(l => ({
@@ -357,7 +360,7 @@ function mapExpress(e: ApiExpress): Card {
       match: `${l.team1} vs ${l.team2}`,
       pick: l.prediction,
       odds: String(l.odds),
-      conf: 70, color: l.color,
+      conf: (l as any).conf ?? 70, color: l.color,
       when: legWhen(l.matchTime),
     })),
     hitPct: conf, maxBet: '3%', correlation: 'средняя',
@@ -692,7 +695,7 @@ export default function CategoryScreen() {
         return
       }
       _cardsCache = upd
-      try { localStorage.setItem(LS_CARDS, JSON.stringify(upd)) } catch { /* ignore */ }
+      try { localStorage.setItem(LS_CARDS, JSON.stringify(upd)); localStorage.setItem(LS_CARDS + '_ts', String(Date.now())) } catch { /* ignore */ }
       setLiveCards(upd)
       if (suspectEmpty > 0) {
         api.track('cards-empty-hold')  // пустой ответ поверх кэша — держим старое, перепроверяем
@@ -722,7 +725,6 @@ export default function CategoryScreen() {
 
   // Серверное избранное (с исходами за 12ч) — подгружаем при входе на вкладку
   useEffect(() => {
-    if (screen !== 'home-favorites') return
     api.botFavorites()
       .then(fs => {
         const m = fs.map(mapFavorite); _favsCache = m
@@ -735,9 +737,11 @@ export default function CategoryScreen() {
           ? (f.legsHash || '')
           : (f.team1 && f.team2 ? `${f.sport}:${f.team1}:${f.team2}` : '')
         ).filter(Boolean)
-        useFunnel.setState(st => ({
-          favorites: Array.from(new Set([...serverKeys, ...st.favorites])),
-        }))
+        useFunnel.setState(st => {
+          const fav = Array.from(new Set([...serverKeys, ...st.favorites]))
+          try { localStorage.setItem('chimera_favs', JSON.stringify(fav.slice(-80))) } catch { /* ignore */ }
+          return { favorites: fav }
+        })
       })
       .catch(() => { /* оставляем кэш */ })
   }, [screen])
