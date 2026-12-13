@@ -310,7 +310,8 @@ export interface ApiExpress {
   legsHash?: string; label?: string
   // 16.09.2026: сервер давно отдаёт ev и hitRate, но в типе их не было —
   // фронт рисовал на карточке заглушку «+??%» вместо настоящего числа.
-  ev?: number; hitRate?: number
+  ev?: number | null; hitRate?: number
+  minOdds?: number | null; sameMatch?: boolean   // 13.12: конструктор одного матча — «ставь от»
 }
 
 export interface ApiStats {

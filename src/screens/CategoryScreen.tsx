@@ -342,8 +342,9 @@ function mapExpress(e: ApiExpress): Card {
     legsHash: e.legsHash, expressLegsRaw: e.legs, expressLabel: e.label,
     tag: `Экспресс ×${e.legs.length}`,
     home: e.legs.map(l => l.team1).join(' + '), away: '',
-    rec: `×${Number(e.totalOdds).toFixed(2)}`,
-    odds: String(Number(e.totalOdds).toFixed(2)),
+    // 13.12: конструктор одного матча — произведение кэфов не реально, показываем порог «от»
+    rec: e.minOdds ? `от ${Number(e.minOdds).toFixed(1)}` : `×${Number(e.totalOdds).toFixed(2)}`,
+    odds: e.minOdds ? Number(e.minOdds).toFixed(1) : String(Number(e.totalOdds).toFixed(2)),
     // 16.09.2026: было жёстко '+??%'. Сервер отдаёт ev (например 16.8) —
     // показываем его, а если вдруг не пришёл, ставим прочерк, а не «??».
     ev: typeof e.ev === 'number'
@@ -369,13 +370,16 @@ function mapExpress(e: ApiExpress): Card {
       { label: 'Miss', pct: 100 - conf, color: '#475569' },
     ],
     stats: [
-      { l: 'Кэф',        v: `×${Number(e.totalOdds).toFixed(2)}`, hi: true },
+      e.minOdds
+        ? { l: 'Ставь от', v: Number(e.minOdds).toFixed(1), hi: true }
+        : { l: 'Кэф',        v: `×${Number(e.totalOdds).toFixed(2)}`, hi: true },
       { l: 'Уверенность', v: `${conf}%` },
       { l: 'Рекоменд.',  v: '3% банка' },
     ],
     lineMove: { open: String(e.totalOdds), curr: String(e.totalOdds), delta: '0', dir: 'down', note: 'Данные от бота' },
     agentTexts: ['—', '—', '—'], shadow: '—',
     altBet: { rec: '—', odds: '—', ev: '—', note: e.why ?? '—' },
+    minOdds: e.minOdds ?? null,
   }
 }
 
@@ -990,9 +994,9 @@ export default function CategoryScreen() {
                     display:'flex',alignItems:'center',justifyContent:'space-between' }}>
                     <div>
                       <div style={{ fontFamily:mono,fontSize:9.5,letterSpacing:'.22em',textTransform:'uppercase' as const,
-                        color:accent,marginBottom:5,fontWeight:700 }}>⚡ Итого экспресс</div>
+                        color:accent,marginBottom:5,fontWeight:700 }}>{c.minOdds ? '⚡ Ставь в своей БК' : '⚡ Итого экспресс'}</div>
                       <div style={{ fontFamily:f,fontWeight:900,fontSize:32,color:accent,lineHeight:1,
-                        textShadow:`0 0 20px ${accentShadow}` }}>×{c.odds}</div>
+                        textShadow:`0 0 20px ${accentShadow}` }}>{c.minOdds ? `от ${c.odds}` : `×${c.odds}`}</div>
                     </div>
                     <div style={{ display:'flex',gap:14 }}>
                       {[['Hit',`${c.hitPct}%`,'#FAFAF8'],['EV',c.ev,'#34D399']].map(([l,v,col])=>(
@@ -1052,7 +1056,7 @@ export default function CategoryScreen() {
                         textShadow:`0 0 20px ${accentShadow}` }}>{c.rec}</div>
                     </div>
                     <div style={{ display:'flex',gap:14 }}>
-                      {[['Коэф',c.odds,'#FAFAF8'],['EV',c.ev,'#34D399']].map(([l,v,col])=>(
+                      {[[c.minOdds ? 'Ставь от' : 'Коэф',c.odds,'#FAFAF8'],['EV',c.ev,'#34D399']].map(([l,v,col])=>(
                         <div key={l} style={{ textAlign:'center' }}>
                           <div style={{ fontFamily:mono,fontSize:9,letterSpacing:'.12em',color:'rgba(255,255,255,.55)',marginBottom:3 }}>{l}</div>
                           <div style={{ fontFamily:f,fontWeight:900,fontSize:20,color:col }}>{v}</div>
